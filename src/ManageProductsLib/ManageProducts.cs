@@ -10,14 +10,14 @@ namespace ManageProductsLib
     public struct Product
     {
         public string Barcode;   // Barcode προϊόντος
-        public string Country;   // Χώρα έκδοσης barcode
+        public string? Country;   // Χώρα έκδοσης barcode
         public int Stock;       // Απόθεμα
         public string Category;  // Κατηγορία προϊόντος
         public double Price;    // Tιμή χωρίς ΦΠΑ
         public int Discount;    // π.χ. Tιμή 10 για 10%
 
 
-        public Product(string barcode, string country, int stock, string category, double price, int discount)
+        public Product(string barcode, string? country, int stock, string category, double price, int discount)
         {
             this.Barcode = barcode;
             this.Country = country;
@@ -33,18 +33,16 @@ namespace ManageProductsLib
     public static class ManageProducts
     {
         // 1
-        public static bool CheckBarcode(string barcode)
+        public static bool CheckBarcode(string? barcode)
         {
             // Έλεγχος μήκους
             if (string.IsNullOrWhiteSpace(barcode) || barcode.Length != 13)
                 return false;
 
-            barcode = barcode.Trim();
-
             // Έλεγχος ότι όλα τα ψηφία είναι αριθμοί
             foreach (char c in barcode)
             {
-                if (!char.IsDigit(c))
+                if (c < '0' || c > '9')
                     return false;
             }
 
@@ -70,157 +68,194 @@ namespace ManageProductsLib
             return calculatedCheckDigit == actualCheckDigit;
         }
 
-        // 2
-        public static string FindCountry(string barcode)
+        // 2  
+        private static readonly Dictionary<int, string> CountryPrefixes =
+            BuildCountryPrefixes();
+
+        private static Dictionary<int, string> BuildCountryPrefixes()
         {
-            if (string.IsNullOrWhiteSpace(barcode) || barcode.Length < 3) 
+            // Exact three-digit prefixes take priority.
+            var prefixes = new Dictionary<int, string>
+            {
+                [380] = "Βουλγαρία",
+                [383] = "Σλοβενία",
+                [385] = "Κροατία",
+                [387] = "Βοσνία-Ερζεγοβίνη",
+                [389] = "Μαυροβούνιο",
+
+                [470] = "Κιργιζία",
+                [471] = "Ταϊβάν",
+                [474] = "Εσθονία",
+                [475] = "Λετονία",
+                [476] = "Αζερμπαϊτζάν",
+                [477] = "Λιθουανία",
+                [478] = "Ουζμπεκιστάν",
+                [479] = "Σρι Λάνκα",
+                [480] = "Φιλιππίνες",
+                [481] = "Λευκορωσία",
+                [482] = "Ουκρανία",
+                [484] = "Μολδαβία",
+                [485] = "Αρμενία",
+                [486] = "Γεωργία",
+                [487] = "Καζακστάν",
+                [489] = "Χονγκ Κονγκ",
+
+                [520] = "Ελλάδα",
+                [528] = "Λίβανος",
+                [529] = "Κύπρος",
+                [531] = "Μακεδονία",
+                [535] = "Μάλτα",
+                [539] = "Ιρλανδία",
+                [560] = "Πορτογαλία",
+                [569] = "Ισλανδία",
+                [590] = "Πολωνία",
+                [594] = "Ρουμανία",
+                [599] = "Ουγγαρία",
+
+                [608] = "Μπαχρέιν",
+                [609] = "Μαυρίκιος",
+                [611] = "Μαρόκο",
+                [613] = "Αλγερία",
+                [616] = "Κένυα",
+                [619] = "Τυνησία",
+                [621] = "Συρία",
+                [622] = "Αίγυπτος",
+                [624] = "Λιβύη",
+                [625] = "Ιορδανία",
+                [626] = "Ιράν",
+                [627] = "Κουβέιτ",
+                [628] = "Σαουδική Αραβία",
+                [629] = "Ηνωμένα Αραβικά Εμιράτα",
+
+                [729] = "Ισραήλ",
+                [740] = "Γουατεμάλα",
+                [741] = "Ελ Σαλβαδόρ",
+                [742] = "Ονδούρα",
+                [743] = "Νικαράγουα",
+                [744] = "Κόστα Ρίκα",
+                [746] = "Δομινικανή Δημοκρατία",
+                [750] = "Μεξικό",
+                [754] = "Παναμάς",
+                [759] = "Βενεζουέλα",
+                [770] = "Κολομβία",
+                [773] = "Ουρουγουάη",
+                [775] = "Περού",
+                [777] = "Βολιβία",
+                [780] = "Χιλή",
+                [784] = "Παραγουάη",
+                [789] = "Εκουαδόρ",
+
+                [850] = "Κούβα",
+                [858] = "Σλοβακία",
+                [859] = "Δημοκρατία της Τσεχίας",
+                [860] = "Γιουγκοσλαβία",
+                [867] = "Βόρεια Κορέα",
+                [880] = "Νότια Κορέα",
+                [885] = "Ταϊλάνδη",
+                [888] = "Σιγκαπούρη",
+                [890] = "Ινδία",
+                [893] = "Βιετνάμ",
+                [899] = "Ινδονησία",
+
+                [955] = "Μαλαισία",
+                [958] = "Μακάο",
+                [977] = "ISSN (περιοδικά)",
+                [978] = "ISBN (βιβλία)",
+                [979] = "ISMN (μουσικές εκδόσεις)",
+                [980] = "Αποδείξεις επιστροφής"
+            };
+
+            // Three-digit prefix ranges.
+            var threeDigitRanges = new (int Start, int End, string Country)[]
+            {
+                (1, 19, "Ηνωμένες Πολιτείες"),
+                (20, 29, "Περιορισμένη διανομή"),
+                (30, 39, "Ναρκωτικά των Ηνωμένων Πολιτειών"),
+                (40, 49, "Περιορισμένη διανομή"),
+                (50, 59, "Κουπόνια"),
+                (60, 99, "Ηνωμένες Πολιτείες και Καναδάς"),
+                (100, 139, "Ηνωμένες Πολιτείες"),
+                (200, 299, "Περιορισμένη διανομή"),
+                (400, 440, "Γερμανία"),
+                (460, 469, "Ρωσία"),
+                (500, 509, "Ηνωμένο Βασίλειο"),
+                (600, 601, "Νότια Αφρική"),
+                (690, 695, "Κίνα"),
+                (778, 779, "Αργεντινή"),
+                (790, 790, "Βραζιλία"),
+                (868, 869, "Τουρκία"),
+                (981, 982, "Κοινός νομισματικός χώρος / κουπόνια"),
+                (990, 999, "Κουπόνια")
+            };
+
+            foreach (var range in threeDigitRanges)
+            {
+                for (int prefix = range.Start; prefix <= range.End; prefix++)
+                {
+                    prefixes.TryAdd(prefix, range.Country);
+                }
+            }
+
+            // Two-digit prefixes are used as fallback mappings.
+            var twoDigitRanges = new (int Start, int End, string Country)[]
+            {
+                (30, 37, "Γαλλία και Μονακό"),
+                (45, 45, "Ιαπωνία"),
+                (49, 49, "Ιαπωνία"),
+                (54, 54, "Βέλγιο και Λουξεμβούργο"),
+                (57, 57, "Δανία"),
+                (64, 64, "Φινλανδία"),
+                (70, 70, "Νορβηγία"),
+                (73, 73, "Σουηδία"),
+                (76, 76, "Ελβετία"),
+                (80, 83, "Ιταλία"),
+                (84, 84, "Ισπανία"),
+                (87, 87, "Ολλανδία"),
+                (90, 91, "Αυστρία"),
+                (93, 93, "Αυστραλία"),
+                (94, 94, "Νέα Ζηλανδία")
+            };
+
+            foreach (var range in twoDigitRanges)
+            {
+                int start = range.Start * 10;
+                int end = range.End * 10 + 9;
+
+                for (int prefix = start; prefix <= end; prefix++)
+                {
+                    prefixes.TryAdd(prefix, range.Country);
+                }
+            }
+
+            return prefixes;
+        }
+
+        public static string FindCountry(string? barcode)
+        {
+            if (string.IsNullOrWhiteSpace(barcode))
                 return "Invalid Barcode";
 
             barcode = barcode.Trim();
 
+            if (barcode.Length < 3)
+                return "Invalid Barcode";
+
             for (int i = 0; i < 3; i++)
             {
-                if (!char.IsDigit(barcode[i]))
+                if (barcode[i] < '0' || barcode[i] > '9')
                     return "Invalid Barcode";
             }
 
-            int prefix3 = int.Parse(barcode.Substring(0, 3));
-            int prefix2 = int.Parse(barcode.Substring(0, 2));
+            int prefix = int.Parse(barcode.Substring(0, 3));
 
-            // Έλεγχος για ακριβείς αντιστοιχίσεις 3-ψήφιων κωδικών
-            switch (prefix3)
-            {
-                case 380: return "Βουλγαρία";
-                case 383: return "Σλοβενία";
-                case 385: return "Κροατία";
-                case 387: return "Βοσνία-Ερζεγοβίνη";
-                case 389: return "Μαυροβούνιο";
-
-                case 470: return "Κιργιζία";
-                case 471: return "Ταϊβάν";
-                case 474: return "Εσθονία";
-                case 475: return "Λετονία";
-                case 476: return "Αζερμπαϊτζάν";
-                case 477: return "Λιθουανία";
-                case 478: return "Ουζμπεκιστάν";
-                case 479: return "Σρι Λάνκα";
-                case 480: return "Φιλιππίνες";
-                case 481: return "Λευκορωσία";
-                case 482: return "Ουκρανία";
-                case 484: return "Μολδαβία";
-                case 485: return "Αρμενία";
-                case 486: return "Γεωργία";
-                case 487: return "Καζακστάν";
-                case 489: return "Χονγκ Κονγκ";
-
-                case 520: return "Ελλάδα";
-                case 528: return "Λίβανος";
-                case 529: return "Κύπρος";
-                case 531: return "Μακεδονία";
-                case 535: return "Μάλτα";
-                case 539: return "Ιρλανδία";
-                case 560: return "Πορτογαλία";
-                case 569: return "Ισλανδία";
-                case 590: return "Πολωνία";
-                case 594: return "Ρουμανία";
-                case 599: return "Ουγγαρία";
-
-                case 608: return "Μπαχρέιν";
-                case 609: return "Μαυρίκιος";
-                case 611: return "Μαρόκο";
-                case 613: return "Αλγερία";
-                case 616: return "Κένυα";
-                case 619: return "Τυνησία";
-                case 621: return "Συρία";
-                case 622: return "Αίγυπτος";
-                case 624: return "Λιβύη";
-                case 625: return "Ιορδανία";
-                case 626: return "Ιράν";    
-                case 627: return "Κουβέιτ";
-                case 628: return "Σαουδική Αραβία";
-                case 629: return "Ηνωμένα Αραβικά Εμιράτα";
-
-                case 729: return "Ισραήλ"; 
-                case 740: return "Γουατεμάλα";
-                case 741: return "Ελ Σαλβαδόρ";
-                case 742: return "Ονδούρα";
-                case 743: return "Νικαράγουα";
-                case 744: return "Κόστα Ρίκα";
-                case 746: return "Δομινικανή Δημοκρατία";
-                case 750: return "Μεξικό";
-                case 754: return "Παναμάς";
-                case 759: return "Βενεζουέλα";
-                case 770: return "Κολομβία";
-                case 773: return "Ουρουγουάη";
-                case 775: return "Περού";
-                case 777: return "Βολιβία";
-                case 780: return "Χιλή";
-                case 784: return "Παραγουάη";
-                case 789: return "Εκουαδόρ";
-
-                case 850: return "Κούβα";
-                case 858: return "Σλοβακία";
-                case 859: return "Δημοκρατία της Τσεχίας";
-                case 860: return "Γιουγκοσλαβία";
-                case 867: return "Βόρεια Κορέα";
-                case 880: return "Νότια Κορέα";
-                case 885: return "Ταϊλάνδη";
-                case 888: return "Σιγκαπούρη";
-                case 890: return "Ινδία";
-                case 893: return "Βιετνάμ";
-                case 899: return "Ινδονησία";
-
-                case 955: return "Μαλαισία";
-                case 958: return "Μακάο";
-                case 977: return "ISSN (περιοδικά)";
-                case 978: return "ISBN (βιβλία)";
-                case 979: return "ISMN (μουσικές εκδόσεις)";
-                case 980: return "Αποδείξεις επιστροφής";
-            }
-
-            // Έλεγχος εύρων προθεμάτων 3-ψήφιων κωδικών
-            if (prefix3 >= 1 && prefix3 <= 19) return "Ηνωμένες Πολιτείες"; // 001-019
-            if (prefix3 >= 20 && prefix3 <= 29) return "Περιορισμένη διανομή"; // 020 – 029
-            if (prefix3 >= 30 && prefix3 <= 39) return "Ναρκωτικά των Ηνωμένων Πολιτειών"; // 030-039
-            if (prefix3 >= 40 && prefix3 <= 49) return "Περιορισμένη διανομή"; // 040-049
-            if (prefix3 >= 50 && prefix3 <= 59) return "Κουπόνια"; // 050-059
-            if (prefix3 >= 60 && prefix3 <= 99) return "Ηνωμένες Πολιτείες και Καναδάς"; // 060-099
-
-            if (prefix3 >= 100 && prefix3 <= 139) return "Ηνωμένες Πολιτείες"; // 100 – 139
-            if (prefix3 >= 200 && prefix3 <= 299) return "Περιορισμένη διανομή"; // 200 – 299	
-
-            if (prefix3 >= 400 && prefix3 <= 440) return "Γερμανία";  // 400–440
-            if (prefix3 >= 460 && prefix3 <= 469) return "Ρωσία"; // 460–469
-            if (prefix3 >= 500 && prefix3 <= 509) return "Ηνωμένο Βασίλειο";  // 500–509
-            if (prefix3 >= 600 && prefix3 <= 601) return "Νότια Αφρική";  // 600–601
-            if (prefix3 >= 690 && prefix3 <= 695) return "Κίνα";  // 690–695
-            if (prefix3 >= 778 && prefix3 <= 779) return "Αργεντινή"; // 778–779
-            if (prefix3 >= 790 && prefix3 <= 790) return "Βραζιλία";  // 789–790
-            if (prefix3 >= 868 && prefix3 <= 869) return "Τουρκία";   // 868–869
-            if (prefix3 >= 981 && prefix3 <= 982) return "Κοινός νομισματικός χώρος / κουπόνια";  // 981–982
-            if (prefix3 >= 990 && prefix3 <= 999) return "Κουπόνια";
-
-            // Έλεγχος 2-ψήφιων κωδικών
-            if (prefix2 >= 30 && prefix2 <= 37) return "Γαλλία και Μονακό"; // 30 – 37	
-            if (prefix2 == 45 || prefix2 == 49) return "Ιαπωνία"; // 45, 49
-            if (prefix2 == 54) return "Βέλγιο και Λουξεμβούργο"; // 54
-            if (prefix2 == 57) return "Δανία"; // 57
-            if (prefix2 == 64) return "Φινλανδία"; // 64
-            if (prefix2 == 70) return "Νορβηγία"; // 70
-            if (prefix2 == 73) return "Σουηδία"; // 73
-            if (prefix2 == 76) return "Ελβετία"; // 76
-            if (prefix2 >= 80 && prefix2 <= 83) return "Ιταλία"; // 80 - 83
-            if (prefix2 == 84) return "Ισπανία"; // 84
-            if (prefix2 == 87) return "Ολλανδία"; // 87
-            if (prefix2 == 90 || prefix2 == 91) return "Αυστρία";   // 90, 91
-            if (prefix2 == 93) return "Αυστραλία"; // 93
-            if (prefix2 == 94) return "Νέα Ζηλανδία"; // 94
-
-            return "Άγνωστη Χώρα";
+            return CountryPrefixes.TryGetValue(prefix, out var country)
+                ? country
+                : "Άγνωστη Χώρα";
         }
 
+
         // 3
-        public static bool CheckZipCode(string ZipCode, ref string Region)
+        public static bool CheckZipCode(string? ZipCode, ref string Region)
         {
             Region = ""; // default
 
@@ -233,7 +268,7 @@ namespace ManageProductsLib
                 return false;
 
             foreach (char ch in ZipCode)
-                if (!char.IsDigit(ch))
+                if (ch < '0' || ch > '9')
                     return false;
 
             int code = int.Parse(ZipCode);
@@ -300,7 +335,7 @@ namespace ManageProductsLib
         }
 
         // 5
-        public static double CalculateTotalCost(Product[] prds)
+        public static double CalculateTotalCost(Product[]? prds)
         {
             if (prds == null || prds.Length == 0)
                 return 0.0;
@@ -332,7 +367,7 @@ namespace ManageProductsLib
         }
 
         // 6
-        public static int AmountofProducts(Product[] Prds, string Country)
+        public static int AmountofProducts(Product[]? Prds, string? Country)
         {
             if (Prds == null || Prds.Length == 0 || string.IsNullOrWhiteSpace(Country))
                 return 0;
@@ -350,7 +385,7 @@ namespace ManageProductsLib
         }
 
         // 7
-        public static bool ProductsToOrder(Product[] Prds, int StockLimit, ref Product[] PrdsToOrder)
+        public static bool ProductsToOrder(Product[]? Prds, int StockLimit, ref Product[]? PrdsToOrder)
         {
 
             PrdsToOrder = Array.Empty<Product>();
