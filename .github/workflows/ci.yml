@@ -1,0 +1,46 @@
+
+name: Software Quality CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-coverage:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build with warnings as errors
+        run: dotnet build --no-restore -warnaserror
+
+      - name: Run tests and collect coverage
+        run: |
+          mkdir -p coverage-report
+          dotnet run --project tests/ManageProductsLib.Tests --no-build -- \
+            --coverage \
+            --coverage-output-format cobertura \
+            --coverage-output "$PWD/coverage-report/coverage.cobertura.xml"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: code-coverage
+          path: coverage-report/coverage.cobertura.xml
+          if-no-files-found: error
